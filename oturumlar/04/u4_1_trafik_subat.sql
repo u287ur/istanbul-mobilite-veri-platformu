@@ -13,28 +13,50 @@ BEGIN;
 -- ① Eski Şubat satırlarını silin.
 --   lake.bronze.trafik tablosunda _kaynak_dosya değeri 'trafik_2024_02.csv.gz' olan satırlar: DELETE FROM ... WHERE ...
 
+delete from lake.bronze.trafik where _kaynak_dosya = 'trafik_2024_02.csv.gz';
+
 -- ② Şubat dosyasını yükleyin.
 --   Kalıp Blok 1 örneklerinin 4. örneğinde: INSERT INTO ... SELECT ... FROM read_csv('veri/trafik_2024_02.csv.gz', ...)
+
+INSERT INTO lake.bronze.trafik
+SELECT * EXCLUDE (filename),
+       parse_filename(filename) AS _kaynak_dosya,
+       now() AS _yukleme_zamani
+FROM read_csv('veri/trafik_2024_02.csv.gz', filename = true);
 
 COMMIT;
 
 -- Kontrol 1: dosya başına satır ve yükleme sayısı
+-- SELECT _kaynak_dosya, count(*) AS satir, count(DISTINCT _yukleme_zamani) AS yukleme
+-- FROM lake.bronze.trafik
+-- GROUP BY ALL
+-- ORDER BY _kaynak_dosya;
+
+-- Kontrol 2: kaynak dosyadaki satır sayısı. Tablodaki Şubat satırlarıyla aynı olmalı.
+--SELECT count(*) AS kaynak_subat FROM read_csv('veri/trafik_2024_02.csv.gz');
+
+-- İleri görev: Mart dosyası (trafik_2024_03.csv.gz) için aynı işlem. /* ve */ satırlarını silin, ③ ve ④'ün altına
+-- ifadeleri yazın. Tablodaki Mart satırları kaynak dosyadaki satır sayısıyla karşılaştırılır.
+
+BEGIN;
+
+-- ③ Eski Mart satırlarını silin.
+delete from lake.bronze.trafik where _kaynak_dosya = 'trafik_2024_03.csv.gz';
+-- ④ Mart dosyasını yükleyin.
+
+INSERT INTO lake.bronze.trafik
+SELECT * EXCLUDE (filename),
+       parse_filename(filename) AS _kaynak_dosya,
+       now() AS _yukleme_zamani
+FROM read_csv('veri/trafik_2024_03.csv.gz', filename = true);
+
+COMMIT;
+
 SELECT _kaynak_dosya, count(*) AS satir, count(DISTINCT _yukleme_zamani) AS yukleme
 FROM lake.bronze.trafik
 GROUP BY ALL
 ORDER BY _kaynak_dosya;
 
--- Kontrol 2: kaynak dosyadaki satır sayısı. Tablodaki Şubat satırlarıyla aynı olmalı.
-SELECT count(*) AS kaynak_subat FROM read_csv('veri/trafik_2024_02.csv.gz');
-
--- İleri görev: Mart dosyası (trafik_2024_03.csv.gz) için aynı işlem. /* ve */ satırlarını silin, ③ ve ④'ün altına
--- ifadeleri yazın. Tablodaki Mart satırları kaynak dosyadaki satır sayısıyla karşılaştırılır.
-/*
-BEGIN;
-
--- ③ Eski Mart satırlarını silin.
-
--- ④ Mart dosyasını yükleyin.
-
-COMMIT;
-*/
+select 
+    (SELECT count(*) FROM read_csv('veri/trafik_2024_02.csv.gz')) as kaynak_subat, 
+    (SELECT count(*) FROM read_csv('veri/trafik_2024_03.csv.gz')) as kaynak_mart;

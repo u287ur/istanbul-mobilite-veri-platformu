@@ -10,9 +10,17 @@
 CREATE OR REPLACE VIEW trafik_api AS
 SELECT r.DATE_TIME::TIMESTAMP AS DATE_TIME,
        r.GEOHASH,
+       r.LATITUDE::DOUBLE AS LATITUDE,
+       r.LONGITUDE::DOUBLE AS LONGITUDE,
+       r.MINIMUM_SPEED::BIGINT AS MINIMUM_SPEED,
+       r.MAXIMUM_SPEED::BIGINT AS MAXIMUM_SPEED,
+       r.AVERAGE_SPEED::BIGINT AS AVERAGE_SPEED,
+       r.NUMBER_OF_VEHICLES::BIGINT AS NUMBER_OF_VEHICLES,
+
        -- ① Kalan altı alanın tip dönüşümünü yazın.
        --   LATITUDE ve LONGITUDE DOUBLE; MINIMUM_SPEED, MAXIMUM_SPEED, AVERAGE_SPEED ve NUMBER_OF_VEHICLES BIGINT olur.
        --   Her satır aynı kalıpta yazılır: r.ALAN::TIP AS ALAN,
+
 
        parse_filename(filename) AS _kaynak_dosya,
        -- Çekim zamanı dosya adının ilk 16 karakterinden okunur: 2024-02-02T01-10, 2 Şubat 01:10 olur.
@@ -26,7 +34,7 @@ DESCRIBE trafik_api;
 -- Adım 3: çekim başına kayıt sayısı
 -- ② Çekim zamanına göre kayıt sayısını veren sorguyu yazın.
 --   trafik_api görünümünden _cekim_zamani ve count(*): SELECT ... GROUP BY ...
-
+select _cekim_zamani, count(*) as kayit_sayisi from trafik_api group by _cekim_zamani order by _cekim_zamani limit 2;
 
 -- Adım 4: ilk çekimin son saatleri kaynak dosyayla karşılaştırılır
 SELECT c.saat, c.kaynak, a.ilk_cekim, c.kaynak - a.ilk_cekim AS eksik
@@ -44,3 +52,19 @@ ORDER BY c.saat;
 
 -- İleri görev: ilk çekim 21:00-23:00 arasında kaç aracı eksik saydı? İkinci çekimin araç toplamından ilk çekiminkini
 -- çıkaran sorguyu yazın. sum(...) FILTER (WHERE ...) toplamı yalnızca koşulu sağlayan satırlarla alır.
+
+-- select sum(NUMBER_OF_VEHICLES) as ilk_cekim_toplam, sum() as ikinci_cekim_toplam, (sum() - sum()) as fark from trafik_api 
+--       where DATE_TIME >= TIMESTAMP '2024-02-02 21:00' and DATE_TIME <= TIMESTAMP '2024-02-02 23:00'
+
+SELECT
+    sum(NUMBER_OF_VEHICLES) FILTER (
+        WHERE _cekim_zamani = TIMESTAMP '2024-02-03 01:10'
+          AND hour(DATE_TIME) BETWEEN 21 AND 23
+    )
+    - sum(NUMBER_OF_VEHICLES) FILTER (
+        WHERE _cekim_zamani = TIMESTAMP '2024-02-02 01:10'
+          AND hour(DATE_TIME) BETWEEN 21 AND 23
+    ) AS arac_farki
+FROM trafik_api;
+
+

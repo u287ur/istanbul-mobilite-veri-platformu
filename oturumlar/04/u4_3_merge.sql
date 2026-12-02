@@ -44,6 +44,13 @@ PARTITIONED BY (month(DATE_TIME));
 --   - Anahtar DATE_TIME ve GEOHASH.
 --   - Eşleşen satır yalnızca daha yeni bir çekimle güncellenir; eşleşmeyen satır eklenir.
 
+merge into lake.silver.trafik as t
+using (SELECT * FROM trafik_api 
+      QUALIFY row_number() OVER 
+      (PARTITION BY DATE_TIME, GEOHASH ORDER BY _cekim_zamani DESC) = 1) as a
+on t.date_time = a.DATE_TIME and t.GEOHASH = a.GEOHASH
+when matched and t._cekim_zamani > a._cekim_zamani then UPDATE BY NAME
+WHEN NOT MATCHED THEN INSERT BY NAME;
 
 
 -- Adım 4: kontrol. Blok 3 örneklerindeki makro; bu dosya da tanımlar.
@@ -94,3 +101,5 @@ FROM on_parca;
 
 -- İleri görev: kazanan satırlar hangi dosyadan geldi? lake.silver.trafik tablosunda _kaynak_dosya kolonuna göre satır
 -- sayısını veren sorguyu yazın.
+
+select count(*) as satir_sayisi from lake.silver.trafik group by _kaynak_dosya order by satir_sayisi desc;

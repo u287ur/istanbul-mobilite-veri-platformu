@@ -32,7 +32,11 @@ CREATE OR REPLACE VIEW hat_son_olay AS
 -- ① Her hat için son olayı bırakan sorguyu yazın.
 --   hat_olay görünümünden lsn'i en büyük olay: SELECT * FROM ... QUALIFY row_number() OVER (PARTITION BY ... ORDER BY ...) = 1
 
+select * 
+from (select * from hat_olay
+      QUALIFY row_number() OVER (PARTITION BY hat ORDER BY lsn DESC) = 1)
 ;
+
 
 SELECT op, count(*) AS hat
 FROM hat_son_olay
@@ -49,8 +53,11 @@ ON h.hat = o.hat
 --     THEN UPDATE SET guzergah = o.guzergah, ...
 --   - Tabloda olmayan hattın son olayı silme değilse satır eklenir:
 --     THEN INSERT (hat, guzergah, _lsn, acilis_tarihi) VALUES (...)
-
-;
+WHEN MATCHED AND o.op = 'd' THEN DELETE
+WHEN MATCHED AND o.lsn > h._lsn THEN
+UPDATE SET guzergah = o.guzergah, acilis_tarihi = o.acilis_tarihi, _lsn = o.lsn
+WHEN NOT MATCHED AND o.op <> 'd' THEN
+INSERT (hat, guzergah, _lsn, acilis_tarihi) VALUES (o.hat, o.guzergah, o.lsn, o.acilis_tarihi);
 
 -- Adım 6: kontrol. fark, tablodaki hat kodlarıyla Şubat'ta yolculuk taşıyan hat kodları arasındaki farktır: yalnızca
 -- birinde bulunan kod sayısı.
@@ -72,7 +79,7 @@ FROM lake.silver.hat;
 
 -- İleri görev: mantıksal silme. Silinen hat tablodan çıkmaz, silindi kolonu true olur. /* ve */ satırlarını silin,
 -- ③ numaralı yorumun altına MERGE'ü yazın. Silme satırı da yalnızca daha yeni bir olayla güncellenir.
-/*
+
 DROP TABLE IF EXISTS lake.silver.hat_mantiksal;
 CREATE TABLE lake.silver.hat_mantiksal AS
 SELECT DISTINCT line_name AS hat,
@@ -86,7 +93,17 @@ WHERE transition_date < DATE '2024-02-01';
 -- ③ MERGE ifadesini yazın.
 --   Kaynak hat_son_olay görünümü, hedef lake.silver.hat_mantiksal tablosu.
 
+MERGE INTO lake.silver.hat_mantiksal AS h
+USING hat_son_olay AS o
+ON h.hat = o.hat
+
+WHEN MATCHED AND o.op = 'd' THEN UPDATE SET silindi = true
+WHEN MATCHED AND o.lsn > h._lsn THEN
+UPDATE SET guzergah = o.guzergah, acilis_tarihi = o.acilis_tarihi, _lsn = o.lsn
+WHEN NOT MATCHED AND o.op <> 'd' THEN
+INSERT (hat, guzergah, _lsn, acilis_tarihi) VALUES (o.hat, o.guzergah, o.lsn, o.acilis_tarihi);
+
 
 SELECT count(*) AS satir, count(*) FILTER (WHERE silindi) AS silinen
 FROM lake.silver.hat_mantiksal;
-*/
+
