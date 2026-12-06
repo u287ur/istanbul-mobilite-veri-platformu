@@ -49,7 +49,7 @@ using (SELECT * FROM trafik_api
       QUALIFY row_number() OVER 
       (PARTITION BY DATE_TIME, GEOHASH ORDER BY _cekim_zamani DESC) = 1) as a
 on t.date_time = a.DATE_TIME and t.GEOHASH = a.GEOHASH
-when matched and t._cekim_zamani > a._cekim_zamani then UPDATE BY NAME
+when matched and a._cekim_zamani > t._cekim_zamani then UPDATE BY NAME
 WHEN NOT MATCHED THEN INSERT BY NAME;
 
 
