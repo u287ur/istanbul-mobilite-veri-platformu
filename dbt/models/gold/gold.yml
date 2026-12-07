@@ -32,6 +32,11 @@ models:
         constraints:
           - type: not_null
         # Uygulama 3, rapor ekibinin şikayeti: hat boyutunda olmayan hat. Bu kusuru yakalayan testi buraya yazın
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_hat')
+                field: hat
       - name: yolculuk
         data_type: bigint
       - name: yolcu

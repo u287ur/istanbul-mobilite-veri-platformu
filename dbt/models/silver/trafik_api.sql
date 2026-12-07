@@ -6,6 +6,9 @@
 -- ② WHERE satırının hemen altına is_incremental bloğu: her gece hangi kayıtlar okunacak?
 -- Kalıplar ve boşluklar oturumlar/05/OKU-BENI.md dosyasında. Kaydedin (Ctrl+S).
 {{ config(
+    materialized='incremental',
+    unique_key=['GEOHASH', 'DATE_TIME'],
+    incremental_strategy='merge',
     partitioned_by='month(DATE_TIME)',
     merge_update_condition='DBT_INTERNAL_SOURCE._cekim_zamani > DBT_INTERNAL_DEST._cekim_zamani'
 ) }}
@@ -28,6 +31,10 @@ with kayit as (
 select *
 from kayit
 where _cekim_zamani <= strptime('{{ var("gece") }}', '%Y-%m-%dT%H-%M')
+
+{% if is_incremental() %}
+  and _cekim_zamani > (select max(_cekim_zamani) from {{ this }})
+{% endif %}
 
 qualify row_number() over (partition by DATE_TIME, GEOHASH
                            order by _cekim_zamani desc, _kaynak_dosya) = 1
