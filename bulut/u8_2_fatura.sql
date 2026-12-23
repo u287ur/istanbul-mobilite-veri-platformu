@@ -20,7 +20,7 @@ kalem AS (
            0.0245 AS dolar
     FROM olay
     UNION ALL
-    SELECT 'Hesaplama: Kafka ve alarm sunucusu', ___, 'saat', 0.1207                          -- ①
+    SELECT 'Hesaplama: Kafka ve alarm sunucusu', 730, 'saat', 0.1207                          -- ①
     UNION ALL
     SELECT 'Hesaplama: gece rapor işi, günde 1 saat', 30, 'saat', 0.1207
     UNION ALL
@@ -34,6 +34,9 @@ FROM kalem
 ORDER BY aylik_tl DESC;
 
 -- Metro saatlerinde açık sunucu
-SELECT round(___)::INTEGER AS aylik_saat,                                                                -- ②
+SELECT round( (5 * 18 + 2 * 24) * (52 / 12))::INTEGER AS aylik_saat,                                                                -- ②
        round(aylik_saat * 0.1207 * 51.2)::INTEGER AS aylik_tl,
        round(730 * 0.1207 * 51.2)::INTEGER - aylik_tl AS tasarruf_tl;
+
+-- ileri görev
+SELECT round( (5 * 18 + 2 * 24) * (52 / 12) * 0.1268 * 51.2)::INTEGER AS aylik_tl_istanbul;

@@ -9,10 +9,10 @@
 DROP TABLE IF EXISTS lake.gold.durak_kart_turu;
 
 CREATE TABLE lake.gold.durak_kart_turu AS
-SELECT durak, kart_turu, count(DISTINCT ___) AS gecis                                          -- ①
+SELECT durak, kart_turu, count(DISTINCT olay_id) AS gecis                                          -- ①
 FROM lake.bronze.kart_gecis
 GROUP BY durak, kart_turu
-HAVING ___;                                                                                     -- ②
+HAVING gecis >= 5;                                                                                     -- ②
 
 -- Denetim: tablonun satır sayısı, en küçük grubu ve toplam geçişi
 SELECT count(*) AS satir, min(gecis) AS en_kucuk_grup, sum(gecis) AS toplam_gecis
