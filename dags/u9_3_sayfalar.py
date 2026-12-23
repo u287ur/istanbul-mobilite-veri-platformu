@@ -52,6 +52,8 @@ with DAG(
                           outlets=[SILVER])  # görev başarıyla bitince SILVER güncellenmiş sayılır
 
     # ① Her sayfa ayrı bir görevle
-    indir = BashOperator(task_id="indir", bash_command=f"bash gece/indir.sh {GECE}")
+    # indir = BashOperator(task_id="indir", bash_command=f"bash gece/indir.sh {GECE}")
+    indir = sayfa_indir.expand(sayfa=sayfalar())
+
     indir >> [arsiv, bronze]
     bronze >> kalite >> silver

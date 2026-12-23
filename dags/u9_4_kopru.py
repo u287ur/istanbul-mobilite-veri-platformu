@@ -19,7 +19,7 @@ SILVER = Asset("lake.silver.trafik_gece")  # Uygulama 3'te silver görevinin gü
 with DAG(
     dag_id="u9_4_kopru",
     # ① SILVER güncellenince
-    schedule=None,
+    schedule=[SILVER],
     max_active_runs=1,
     default_args={"cwd": KOK, "retries": 1, "retry_delay": pendulum.duration(seconds=15)},
 ):

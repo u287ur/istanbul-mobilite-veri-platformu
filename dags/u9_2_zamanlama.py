@@ -15,12 +15,12 @@ from airflow.sdk import DAG
 
 KOK = os.environ["LAB_KOK"]
 # ② Çalıştırmanın mantıksal tarihi
-GECE = "2024-02-06"
+GECE = "{{ds}}"
 
 with DAG(
     dag_id="u9_2_zamanlama",
     # ① Her gece 03.10
-    schedule=None,
+    schedule="10 3 * * *",
     start_date=pendulum.datetime(2024, 2, 6, tz="Europe/Istanbul"),         # zincirin ilk gecesi
     end_date=pendulum.datetime(2024, 2, 12, 23, 59, tz="Europe/Istanbul"),  # son gece: API'nin kaydı 12 Şubat'ta biter
     catchup=False,                                                          # kaçırılan geceler kendiliğinden çalışmaz

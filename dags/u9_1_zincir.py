@@ -32,6 +32,7 @@ with DAG(
 
     # Görevlerin sırası. a >> b: a başarıyla bitince b başlar. a >> [b, c]: a bitince b ve c birlikte başlar.
     # ① indir'in ardından başlayacak görevler
-
+    indir >> [arsiv, bronze]
     # ② bronze'un ardından çalışacak görevler
+    bronze >> kalite >> silver
 
